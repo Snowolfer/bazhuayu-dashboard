@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>八爪鱼视频剪辑工作台看板</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: #0f1923; color: #e0e6ed; min-height: 100vh; padding: 20px;
+  }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 24px; background: linear-gradient(135deg, #1a2a3a 0%, #1e3348 100%);
+    border-radius: 12px; margin-bottom: 20px; border: 1px solid #2a3f55;
+  }
+  .header h1 {
+    font-size: 22px; font-weight: 700;
+    background: linear-gradient(90deg, #4fc3f7, #81d4fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header .subtitle { font-size: 13px; color: #7a8fa3; margin-top: 4px; }
+  .header .date-section { text-align: right; }
+  .header .date-section .today { font-size: 18px; font-weight: 600; color: #81d4fa; }
+  .header .date-section .role { font-size: 13px; color: #7a8fa3; margin-top: 2px; }
+  .summary-bar {
+    display: flex; gap: 12px; margin-bottom: 20px; padding: 14px 20px;
+    background: #162230; border-radius: 10px; border: 1px solid #253545;
+    align-items: center; justify-content: space-between; flex-wrap: wrap;
+  }
+  .summary-item { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .summary-item .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .summary-item .label { color: #7a8fa3; }
+  .summary-item .value { font-weight: 700; font-size: 16px; }
+  .filter-section {
+    background: #162230; border-radius: 12px; padding: 20px 24px;
+    margin-bottom: 20px; border: 1px solid #253545;
+  }
+  .filter-section h3 {
+    font-size: 15px; color: #81d4fa; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .filter-grid { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-group label { font-size: 12px; color: #7a8fa3; }
+  .filter-group input, .filter-group select {
+    background: #0f1923; border: 1px solid #2a3f55; border-radius: 6px;
+    padding: 8px 12px; color: #e0e6ed; font-size: 14px; transition: border-color 0.2s;
+  }
+  .filter-group input:focus, .filter-group select:focus { outline: none; border-color: #4fc3f7; }
+  .btn {
+    padding: 8px 20px; border: none; border-radius: 6px;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary { background: linear-gradient(135deg, #2196f3, #1976d2); color: #fff; }
+  .btn-primary:hover { background: linear-gradient(135deg, #42a5f5, #2196f3); }
+  .btn-secondary { background: linear-gradient(135deg, #546e7a, #455a64); color: #fff; }
+  .btn-secondary:hover { background: linear-gradient(135deg, #78909c, #546e7a); }
+  .btn-export { background: linear-gradient(135deg, #43a047, #2e7d32); color: #fff; }
+  .btn-export:hover { background: linear-gradient(135deg, #66bb6a, #43a047); }
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px; margin-bottom: 20px;
+  }
+  .metric-card {
+    background: linear-gradient(135deg, #162230 0%, #1a2a3a 100%);
+    border-radius: 12px; padding: 20px; border: 1px solid #253545;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .metric-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .card-title { font-size: 14px; color: #7a8fa3; font-weight: 500; }
+  .card-badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+  .badge-info { background: rgba(79,195,247,0.15); color: #4fc3f7; }
+  .card-value { font-size: 36px; font-weight: 800; margin-bottom: 4px; line-height: 1.1; }
+  .card-sub { font-size: 13px; color: #7a8fa3; margin-bottom: 14px; }
+  .chart-container { height: 140px; position: relative; }
+  .chart-container svg { width: 100%; height: 100%; }
+  .history-section {
+    background: #162230; border-radius: 12px; padding: 20px 24px;
+    border: 1px solid #253545; margin-bottom: 20px;
+  }
+  .history-section h3 { font-size: 15px; color: #81d4fa; margin-bottom: 14px; }
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: #1a2a3a; color: #7a8fa3; padding: 10px 14px;
+    text-align: center; font-weight: 600; border-bottom: 1px solid #253545; white-space: nowrap;
+  }
+  td { padding: 10px 14px; text-align: center; border-bottom: 1px solid #1e3040; white-space: nowrap; }
+  tr:hover td { background: rgba(79,195,247,0.04); }
+  .cell-val { color: #4fc3f7; font-weight: 600; }
+  .cell-zero { color: #4a5f73; }
+  .footer { text-align: center; padding: 16px; color: #4a5f73; font-size: 12px; }
+  .loading { text-align: center; padding: 40px; color: #7a8fa3; font-size: 16px; }
+  .status-bar {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+    font-size: 12px; color: #7a8fa3;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .status-ok { background: #66bb6a; }
+  .status-err { background: #ef5350; }
+  @media (max-width: 768px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .filter-grid { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>&#x1F419; 八爪鱼视频剪辑工作台看板</h1>
+    <div class="subtitle">数据来源：谷歌表格「八爪鱼剪辑统计」&middot; 自动同步</div>
+  </div>
+  <div class="date-section">
+    <div class="today" id="todayDate"></div>
+    <div class="role">岗位：视频剪辑</div>
+  </div>
+</div>
+<div class="status-bar" id="statusBar">
+  <span class="status-dot" id="statusDot"></span>
+  <span id="statusText">正在连接谷歌表格...</span>
+</div>
+<div class="filter-section">
+  <h3>&#x1F50D; 日期筛选</h3>
+  <div class="filter-grid">
+    <div class="filter-group"><label>开始日期</label><input type="date" id="filterStart"></div>
+    <div class="filter-group"><label>结束日期</label><input type="date" id="filterEnd"></div>
+    <div class="filter-group"><label>快捷选择</label>
+      <select id="quickFilter">
+        <option value="">自定义</option>
+        <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
+        <option value="7d" selected>最近7天</option>
+        <option value="30d">最近30天</option>
+        <option value="thisMonth">本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="all">全部</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="applyFilter()">&#x1F4CA; 筛选</button>
+    <button class="btn btn-secondary" onclick="refreshData()">&#x1F504; 刷新数据</button>
+    <button class="btn btn-export" onclick="exportCSV()">&#x1F4E4; 导出CSV</button>
+  </div>
+</div>
+<div class="summary-bar" id="summaryBar"><span style="color:#7a8fa3;">加载中...</span></div>
+<div class="cards-grid" id="cardsGrid"><div class="loading">&#x1F4E1; 正在从谷歌表格加载数据...</div></div>
+<div class="history-section">
+  <h3>&#x1F4CB; 历史数据记录</h3>
+  <div class="table-wrapper"><table id="historyTable"><tbody><tr><td class="loading">加载中...</td></tr></tbody></table></div>
+</div>
+<div class="footer">八爪鱼视频剪辑工作台看板 &middot; 数据自动同步自谷歌表格</div>
+
+<script>
+const SHEET_ID = '1rxvh4QX82_5mEMfaO7VDNG5k8FGjHzrOMlv52Mx0ecc';
+const SHEET_NAME = '八爪鱼剪辑统计';
+const SHEET_GID = '998696401';
+
+const COLORS = ['#4fc3f7','#ab47bc','#ffa726','#66bb6a','#ef5350','#26c6da','#ff7043','#9ccc65','#5c6bc0','#ec407a'];
+
+let allData = [];
+let filteredData = [];
+let columnNames = [];
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+document.getElementById('todayDate').textContent = today();
+
+function setStatus(ok, text) {
+  document.getElementById('statusDot').className = 'status-dot ' + (ok ? 'status-ok' : 'status-err');
+  document.getElementById('statusText').textContent = text;
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  if (!lines.length) return [];
+  const result = [];
+  for (const line of lines) {
+    const row = [];
+    let inQuote = false, cell = '';
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (inQuote) {
+        if (c === '"' && line[i+1] === '"') { cell += '"'; i++; }
+        else if (c === '"') { inQuote = false; }
+        else { cell += c; }
+      } else {
+        if (c === '"') { inQuote = true; }
+        else if (c === ',') { row.push(cell.trim()); cell = ''; }
+        else { cell += c; }
+      }
+    }
+    row.push(cell.trim());
+    result.push(row);
+  }
+  return result;
+}
+
+function normalizeDate(d) {
+  if (!d) return '';
+  return d.replace(/\./g, '-').replace(/\//g, '-');
+}
+
+function isValidDateRow(row) {
+  if (!row || !row[0]) return false;
+  const d = row[0].trim();
+  if (d.includes('周总计') || d.includes('月') || d === '' || d === '日期') return false;
+  const nd = normalizeDate(d);
+  return /^\d{4}-\d{1,2}-\d{1,2}$/.test(nd);
+}
+
+function parseVal(v) {
+  if (!v || v.trim() === '/' || v.trim() === '' || v.trim() === '-') return 0;
+  const n = parseInt(v.trim());
+  return isNaN(n) ? 0 : n;
+}
+
+function fetchSheetData() {
+  setStatus(false, '正在连接谷歌表格...');
+
+  // Method 1: Try Google Visualization API (JSONP, bypasses CORS)
+  const callbackName = 'gvizCallback_' + Date.now();
+  const gvizUrl = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
+    '/gviz/tq?tqx=responseHandler:' + callbackName + '&gid=' + SHEET_GID;
+
+  window[callbackName] = function(response) {
+    try {
+      if (!response || !response.table) throw new Error('无效的响应数据');
+      const table = response.table;
+      // Extract column names (skip first column which is date)
+      const rawColumnNames = [];
+      for (let c = 1; c < table.cols.length; c++) {
+        const label = table.cols[c].label || '';
+        rawColumnNames.push(label || ('列' + c));
+      }
+      // Filter out unnamed columns (列N) and total columns (日剪辑总数)
+      columnNames = rawColumnNames.filter(n => !/^列\d+$/.test(n) && !n.includes('总数') && !n.includes('总计') && n.trim() !== '');
+      allData = [];
+      for (let r = 0; r < table.rows.length; r++) {
+        const row = table.rows[r];
+        if (!row.c || !row.c[0] || !row.c[0].v) continue;
+        const dateVal = String(row.c[0].v).trim();
+        // Skip summary rows
+        if (dateVal.includes('周总计') || dateVal.includes('月') || dateVal === '日期') continue;
+        const nd = normalizeDate(dateVal);
+        if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(nd)) continue;
+        // Pad date parts
+        const parts = nd.split('-');
+        const paddedDate = parts[0] + '-' + parts[1].padStart(2,'0') + '-' + parts[2].padStart(2,'0');
+        const entry = { date: paddedDate };
+        for (let c = 1; c < row.c.length && c-1 < rawColumnNames.length; c++) {
+          const colName = rawColumnNames[c - 1];
+          if (!columnNames.includes(colName)) continue;
+          const cell = row.c[c];
+          let val = 0;
+          if (cell && cell.v !== null && cell.v !== undefined) {
+            const sv = String(cell.v).trim();
+            if (sv !== '/' && sv !== '' && sv !== '-') {
+              val = parseInt(sv) || 0;
+            }
+          }
+          entry[colName] = val;
+        }
+        allData.push(entry);
+      }
+      allData.sort((a, b) => a.date.localeCompare(b.date));
+      setStatus(true, '数据同步成功 · ' + allData.length + ' 条记录 · ' + new Date().toLocaleTimeString());
+      applyFilter();
+    } catch (e) {
+      setStatus(false, '数据解析失败: ' + e.message);
+      document.getElementById('cardsGrid').innerHTML = '<div class="loading" style="color:#ef5350;">数据解析失败: ' + e.message + '</div>';
+    }
+    // Cleanup
+    delete window[callbackName];
+    if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+  };
+
+  const scriptEl = document.createElement('script');
+  scriptEl.src = gvizUrl;
+  scriptEl.onerror = function() {
+    setStatus(false, '网络连接失败 · 请检查网络或VPN');
+    document.getElementById('cardsGrid').innerHTML = '<div class="loading" style="color:#ef5350;">无法连接谷歌表格<br><br>请确保：<br>1. 网络可以访问 Google<br>2. 表格已设置为「知道链接的人可查看」</div>';
+    delete window[callbackName];
+    if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+  };
+  document.body.appendChild(scriptEl);
+}
+
+function getDateRange(preset) {
+  const now = new Date();
+  const todayStr = today();
+  let start, end = todayStr;
+  switch(preset) {
+    case 'today':
+      start = todayStr; break;
+    case 'yesterday': {
+      const y = new Date(now); y.setDate(y.getDate()-1);
+      start = end = y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+      break;
+    }
+    case '7d': {
+      const d = new Date(now); d.setDate(d.getDate()-6);
+      start = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      break;
+    }
+    case '30d': {
+      const d = new Date(now); d.setDate(d.getDate()-29);
+      start = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      break;
+    }
+    case 'thisMonth':
+      start = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01'; break;
+    case 'lastMonth': {
+      const lm = new Date(now.getFullYear(), now.getMonth()-1, 1);
+      const lme = new Date(now.getFullYear(), now.getMonth(), 0);
+      start = lm.getFullYear()+'-'+String(lm.getMonth()+1).padStart(2,'0')+'-01';
+      end = lme.getFullYear()+'-'+String(lme.getMonth()+1).padStart(2,'0')+'-'+String(lme.getDate()).padStart(2,'0');
+      break;
+    }
+    case 'all':
+      start = '2000-01-01'; end = '2099-12-31'; break;
+    default:
+      return null;
+  }
+  return { start, end };
+}
+
+function applyFilter() {
+  const quick = document.getElementById('quickFilter').value;
+  let startDate, endDate;
+  if (quick) {
+    const range = getDateRange(quick);
+    if (range) {
+      startDate = range.start;
+      endDate = range.end;
+      document.getElementById('filterStart').value = startDate;
+      document.getElementById('filterEnd').value = endDate;
+    }
+  } else {
+    startDate = document.getElementById('filterStart').value;
+    endDate = document.getElementById('filterEnd').value;
+  }
+  if (!startDate && !endDate) {
+    filteredData = [...allData];
+  } else {
+    filteredData = allData.filter(d => {
+      if (startDate && d.date < startDate) return false;
+      if (endDate && d.date > endDate) return false;
+      return true;
+    });
+  }
+  renderAll();
+}
+
+document.getElementById('quickFilter').addEventListener('change', function() {
+  if (this.value) applyFilter();
+});
+
+function refreshData() { fetchSheetData(); }
+
+function exportCSV() {
+  if (!filteredData.length) return alert('暂无数据可导出');
+  let csv = '\uFEFF日期,' + columnNames.join(',') + '\n';
+  filteredData.forEach(row => {
+    csv += row.date + ',' + columnNames.map(c => row[c] || 0).join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '八爪鱼剪辑数据_' + today() + '.csv';
+  a.click();
+}
+
+function drawSVGChart(container, dataPoints, color) {
+  const W = 320, H = 130, PAD_L = 32, PAD_R = 10, PAD_T = 10, PAD_B = 24;
+  const chartW = W - PAD_L - PAD_R, chartH = H - PAD_T - PAD_B;
+  if (!dataPoints.length) {
+    container.innerHTML = '<svg viewBox="0 0 '+W+' '+H+'"><text x="'+(W/2)+'" y="'+(H/2)+'" fill="#4a5f73" font-size="12" text-anchor="middle">暂无数据</text></svg>';
+    return;
+  }
+  const values = dataPoints.map(d => d.value);
+  const maxVal = Math.max(...values, 1) * 1.2;
+  function x(i) { return PAD_L + (dataPoints.length===1 ? chartW/2 : (i/(dataPoints.length-1))*chartW); }
+  function y(v) { return PAD_T + chartH - (v/maxVal)*chartH; }
+  let svg = '<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  for (let i = 0; i <= 4; i++) {
+    const gv = maxVal*(i/4), gy = y(gv);
+    svg += '<line x1="'+PAD_L+'" y1="'+gy+'" x2="'+(W-PAD_R)+'" y2="'+gy+'" stroke="#1e3040" stroke-width="0.5"/>';
+    svg += '<text x="'+(PAD_L-4)+'" y="'+(gy+3)+'" fill="#4a5f73" font-size="9" text-anchor="end">'+Math.round(gv)+'</text>';
+  }
+  if (dataPoints.length > 1) {
+    let area = 'M'+x(0)+','+y(values[0]);
+    let line = 'M'+x(0)+','+y(values[0]);
+    for (let i = 1; i < values.length; i++) {
+      const cx1 = x(i-1)+(x(i)-x(i-1))*0.4, cx2 = x(i)-(x(i)-x(i-1))*0.4;
+      area += ' C'+cx1+','+y(values[i-1])+' '+cx2+','+y(values[i])+' '+x(i)+','+y(values[i]);
+      line += ' C'+cx1+','+y(values[i-1])+' '+cx2+','+y(values[i])+' '+x(i)+','+y(values[i]);
+    }
+    area += ' L'+x(values.length-1)+','+(PAD_T+chartH)+' L'+x(0)+','+(PAD_T+chartH)+' Z';
+    svg += '<path d="'+area+'" fill="'+color+'" opacity="0.1"/>';
+    svg += '<path d="'+line+'" fill="none" stroke="'+color+'" stroke-width="2"/>';
+  }
+  dataPoints.forEach((d, i) => {
+    svg += '<circle cx="'+x(i)+'" cy="'+y(d.value)+'" r="3" fill="'+color+'"/>';
+    svg += '<text x="'+x(i)+'" y="'+(PAD_T+chartH+14)+'" fill="#4a5f73" font-size="9" text-anchor="middle">'+d.label+'</text>';
+  });
+  svg += '</svg>';
+  container.innerHTML = svg;
+}
+
+function renderAll() {
+  renderSummary();
+  renderCards();
+  renderHistory();
+}
+
+function renderSummary() {
+  const bar = document.getElementById('summaryBar');
+  if (!filteredData.length) {
+    bar.innerHTML = '<span style="color:#7a8fa3;">所选日期范围内无数据</span>';
+    return;
+  }
+  let totalVideos = 0;
+  filteredData.forEach(row => {
+    columnNames.forEach(c => { totalVideos += (row[c] || 0); });
+  });
+  const days = filteredData.length;
+  const avgPerDay = Math.round(totalVideos / days);
+  const latest = filteredData[filteredData.length - 1];
+  bar.innerHTML =
+    '<div class="summary-item"><span class="label">筛选范围：</span><span class="value" style="color:#81d4fa;">' +
+    filteredData[0].date + ' ~ ' + latest.date + '</span></div>' +
+    '<div class="summary-item"><span class="dot" style="background:#4fc3f7;"></span><span class="label">天数：</span><span class="value" style="color:#4fc3f7;">' + days + '天</span></div>' +
+    '<div class="summary-item"><span class="dot" style="background:#66bb6a;"></span><span class="label">总产出：</span><span class="value" style="color:#66bb6a;">' + totalVideos + '条</span></div>' +
+    '<div class="summary-item"><span class="dot" style="background:#ffa726;"></span><span class="label">日均：</span><span class="value" style="color:#ffa726;">' + avgPerDay + '条/天</span></div>';
+}
+
+function renderCards() {
+  const grid = document.getElementById('cardsGrid');
+  grid.innerHTML = '';
+  if (!columnNames.length || !filteredData.length) {
+    grid.innerHTML = '<div class="loading">无数据</div>';
+    return;
+  }
+  columnNames.forEach((name, idx) => {
+    const color = COLORS[idx % COLORS.length];
+    let total = 0, dayCount = filteredData.length;
+    filteredData.forEach(row => { total += (row[name] || 0); });
+    const avg = dayCount ? (total / dayCount).toFixed(1) : 0;
+    const card = document.createElement('div');
+    card.className = 'metric-card';
+    card.innerHTML =
+      '<div class="card-header"><span class="card-title">' + name + '</span><span class="card-badge badge-info">共' + dayCount + '天</span></div>' +
+      '<div class="card-value" style="color:' + color + ';">' + total + '</div>' +
+      '<div class="card-sub">日均 ' + avg + ' 条 &middot; 筛选期间总计</div>' +
+      '<div class="chart-container" id="chart_' + idx + '"></div>';
+    grid.appendChild(card);
+    const last14 = filteredData.slice(-14);
+    const chartData = last14.map(d => ({ label: d.date.slice(5), value: d[name] || 0 }));
+    drawSVGChart(document.getElementById('chart_' + idx), chartData, color);
+  });
+}
+
+function renderHistory() {
+  const table = document.getElementById('historyTable');
+  if (!filteredData.length) {
+    table.innerHTML = '<tbody><tr><td style="color:#7a8fa3;padding:20px;">所选范围内无数据</td></tr></tbody>';
+    return;
+  }
+  let html = '<thead><tr><th>日期</th>';
+  columnNames.forEach(c => { html += '<th>' + c + '</th>'; });
+  html += '<th>当日总计</th></tr></thead><tbody>';
+  [...filteredData].reverse().forEach(row => {
+    html += '<tr><td>' + row.date + '</td>';
+    let dayTotal = 0;
+    columnNames.forEach(c => {
+      const v = row[c] || 0;
+      dayTotal += v;
+      html += '<td class="' + (v > 0 ? 'cell-val' : 'cell-zero') + '">' + v + '</td>';
+    });
+    html += '<td style="color:#81d4fa;font-weight:600;">' + dayTotal + '</td></tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+fetchSheetData();
+setInterval(fetchSheetData, 5 * 60 * 1000);
+</script>
+</body>
+</html>
